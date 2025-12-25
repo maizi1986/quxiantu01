@@ -1,0 +1,1826 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>新生儿生长曲线 - 月子会所专用</title>
+    <!-- Tailwind CSS v3 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+    <!-- 统一的 Tailwind 配置 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#f8f8f8', // 近白色文字
+                        secondary: '#4CAF50', // 健康绿
+                        warning: '#FFC107', // 警示黄
+                        danger: '#F44336', // 警告红
+                        dark: {
+                            100: '#333333',
+                            200: '#222222',
+                            300: '#1a1a1a',
+                            400: '#121212',
+                            500: '#0a0a0a',
+                            600: '#050505',
+                            700: '#000000', // 纯黑
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.8s forwards',
+                        'slide-up': 'slideUp 0.6s forwards',
+                        'typing': 'typing 1.5s steps(20, end)',
+                        'blink-caret': 'blinkCaret 0.75s step-end infinite',
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' },
+                        },
+                        slideUp: {
+                            '0%': { transform: 'translateY(20px)', opacity: '0' },
+                            '100%': { transform: 'translateY(0)', opacity: '1' },
+                        },
+                        typing: {
+                            'from': { width: '0' },
+                            'to': { width: '100%' },
+                        },
+                        blinkCaret: {
+                            'from, to': { borderColor: 'transparent' },
+                            '50%': { borderColor: '#f8f8f8' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .text-shadow {
+                text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+            }
+            .transition-all-300 {
+                transition: all 0.3s ease;
+            }
+            .hover-scale:hover {
+                transform: scale(1.02);
+            }
+            .input-focus:focus {
+                border-color: #f8f8f8;
+                box-shadow: 0 0 0 3px rgba(248, 248, 248, 0.1);
+            }
+            .scrollbar-thin {
+                scrollbar-width: thin;
+            }
+            .scrollbar-thin::-webkit-scrollbar {
+                width: 4px;
+            }
+            .scrollbar-thin::-webkit-scrollbar-track {
+                background: #121212;
+            }
+            .scrollbar-thin::-webkit-scrollbar-thumb {
+                background: #333333;
+            }
+            .typing-caret {
+                border-right: 0.15em solid #f8f8f8;
+                white-space: nowrap;
+                overflow: hidden;
+                margin: 0 auto;
+                animation: typing 1.5s steps(20, end), blinkCaret 0.75s step-end infinite;
+            }
+        }
+    </style>
+</head>
+<body class="bg-dark-700 text-primary min-h-screen flex flex-col">
+    <!-- 顶部导航栏 -->
+    <header class="bg-dark-600 border-b border-dark-400 sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center">
+                <i class="fa fa-child text-xl mr-2"></i>
+                <h1 class="text-lg font-light">新生儿<span class="font-normal">生长曲线</span></h1>
+            </div>
+            <div class="flex items-center space-x-4">
+                <div id="babySelector" class="hidden md:block">
+                    <select id="babySelect" class="bg-dark-400 border border-dark-300 rounded px-3 py-1 text-primary focus:outline-none focus:ring-1 focus:ring-primary">
+                        <option value="">选择新生儿</option>
+                    </select>
+                </div>
+                <button id="settingsBtn" class="p-2 rounded-full hover:bg-dark-500 transition-all-300">
+                    <i class="fa fa-cog"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主内容区 -->
+    <main class="flex-grow container mx-auto px-4 py-6 pb-24">
+        <!-- 页面内容将根据当前功能动态加载 -->
+        <div id="pageContent">
+            <!-- 首页内容 -->
+            <div id="homePage" class="page active">
+                <!-- 欢迎卡片 -->
+                <div class="bg-dark-600 border border-dark-400 rounded-lg p-6 mb-8 animate-fade-in">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-2xl font-light">欢迎使用<span class="font-normal">新生儿生长曲线</span></h2>
+                        <span class="text-sm text-gray-400" id="currentDate"></span>
+                    </div>
+                    <p class="text-gray-400 mb-6">本应用帮助月子会所工作人员记录和分析新生儿的生长发育情况，与WHO标准曲线进行对比，及时发现异常。</p>
+                    <div class="flex flex-wrap gap-4">
+                        <button id="addBabyBtn" class="bg-dark-500 hover:bg-dark-400 text-primary px-4 py-2 rounded-lg flex items-center transition-all-300 hover-scale">
+                            <i class="fa fa-plus mr-2"></i> 添加新生儿
+                        </button>
+                        <button id="recordDataBtn" class="bg-dark-500 hover:bg-dark-400 text-primary px-4 py-2 rounded-lg flex items-center transition-all-300 hover-scale">
+                            <i class="fa fa-pencil mr-2"></i> 记录数据
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 新生儿列表 -->
+                <div class="bg-dark-600 border border-dark-400 rounded-lg p-6 animate-fade-in" style="animation-delay: 0.2s;">
+                    <h3 class="text-xl font-light mb-6">新生儿<span class="font-normal">列表</span></h3>
+                    <div id="babyList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <!-- 新生儿卡片将在这里动态生成 -->
+                        <div class="text-center text-gray-500 py-12 col-span-full" id="noBabiesMsg">
+                            <i class="fa fa-info-circle text-3xl mb-4"></i>
+                            <p class="mb-2">暂无新生儿记录</p>
+                            <p class="text-sm">点击"添加新生儿"按钮开始</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 添加新生儿页面 -->
+            <div id="addBabyPage" class="page hidden">
+                <div class="bg-dark-600 border border-dark-400 rounded-lg p-6">
+                    <div class="flex items-center justify-between mb-8">
+                        <h2 class="text-2xl font-light">添加<span class="font-normal">新生儿</span></h2>
+                        <button class="backBtn text-gray-400 hover:text-primary transition-all-300">
+                            <i class="fa fa-arrow-left"></i> 返回
+                        </button>
+                    </div>
+                    <form id="addBabyForm" class="space-y-6">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label for="babyName" class="block text-sm text-gray-400 mb-2">姓名</label>
+                                <input type="text" id="babyName" name="babyName" class="w-full px-4 py-3 bg-dark-500 border border-dark-400 rounded-lg text-primary input-focus" required="">
+                            </div>
+                            <div>
+                                <label for="babyGender" class="block text-sm text-gray-400 mb-2">性别</label>
+                                <select id="babyGender" name="babyGender" class="w-full px-4 py-3 bg-dark-500 border border-dark-400 rounded-lg text-primary input-focus" required="">
+                                    <option value="">请选择</option>
+                                    <option value="male">男</option>
+                                    <option value="female">女</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label for="birthDate" class="block text-sm text-gray-400 mb-2">出生日期</label>
+                            <input type="date" id="birthDate" name="birthDate" class="w-full px-4 py-3 bg-dark-500 border border-dark-400 rounded-lg text-primary input-focus" required="">
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            <div>
+                                <label for="birthWeight" class="block text-sm text-gray-400 mb-2">出生体重 (kg)</label>
+                                <input type="number" id="birthWeight" name="birthWeight" step="0.01" min="0" max="10" class="w-full px-4 py-3 bg-dark-500 border border-dark-400 rounded-lg text-primary input-focus" required="">
+                            </div>
+                            <div>
+                                <label for="birthHeight" class="block text-sm text-gray-400 mb-2">出生身高 (cm)</label>
+                                <input type="number" id="birthHeight" name="birthHeight" step="0.1" min="0" max="100" class="w-full px-4 py-3 bg-dark-500 border border-dark-400 rounded-lg text-primary input-focus" required="">
+                            </div>
+                            <div>
+                                <label for="birthHeadCircumference" class="block text-sm text-gray-400 mb-2">出生头围 (cm)</label>
+                                <input type="number" id="birthHeadCircumference" name="birthHeadCircumference" step="0.1" min="0" max="50" class="w-full px-4 py-3 bg-dark-500 border border-dark-400 rounded-lg text-primary input-focus" required="">
+                            </div>
+                        </div>
+                        <div>
+                            <label for="babyNotes" class="block text-sm text-gray-400 mb-2">备注</label>
+                            <textarea id="babyNotes" name="babyNotes" rows="3" class="w-full px-4 py-3 bg-dark-500 border border-dark-400 rounded-lg text-primary input-focus"></textarea>
+                        </div>
+                        <div class="flex justify-end">
+                            <button type="submit" class="bg-dark-500 hover:bg-dark-400 text-primary px-6 py-3 rounded-lg transition-all-300 hover-scale">
+                                保存
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- 记录数据页面 -->
+            <div id="recordDataPage" class="page hidden">
+                <div class="bg-dark-600 border border-dark-400 rounded-lg p-6">
+                    <div class="flex items-center justify-between mb-8">
+                        <h2 class="text-2xl font-light">记录<span class="font-normal">生长数据</span></h2>
+                        <button class="backBtn text-gray-400 hover:text-primary transition-all-300">
+                            <i class="fa fa-arrow-left"></i> 返回
+                        </button>
+                    </div>
+                    <form id="recordDataForm" class="space-y-6">
+                        <div>
+                            <label for="selectBaby" class="block text-sm text-gray-400 mb-2">选择新生儿</label>
+                            <select id="selectBaby" name="selectBaby" class="w-full px-4 py-3 bg-dark-500 border border-dark-400 rounded-lg text-primary input-focus" required="">
+                                <option value="">请选择</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="recordDate" class="block text-sm text-gray-400 mb-2">测量日期</label>
+                            <input type="date" id="recordDate" name="recordDate" class="w-full px-4 py-3 bg-dark-500 border border-dark-400 rounded-lg text-primary input-focus" required="">
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            <div>
+                                <label for="recordWeight" class="block text-sm text-gray-400 mb-2">体重 (kg)</label>
+                                <input type="number" id="recordWeight" name="recordWeight" step="0.01" min="0" max="20" class="w-full px-4 py-3 bg-dark-500 border border-dark-400 rounded-lg text-primary input-focus" required="">
+                            </div>
+                            <div>
+                                <label for="recordHeight" class="block text-sm text-gray-400 mb-2">身高 (cm)</label>
+                                <input type="number" id="recordHeight" name="recordHeight" step="0.1" min="0" max="100" class="w-full px-4 py-3 bg-dark-500 border border-dark-400 rounded-lg text-primary input-focus" required="">
+                            </div>
+                            <div>
+                                <label for="recordHeadCircumference" class="block text-sm text-gray-400 mb-2">头围 (cm)</label>
+                                <input type="number" id="recordHeadCircumference" name="recordHeadCircumference" step="0.1" min="0" max="50" class="w-full px-4 py-3 bg-dark-500 border border-dark-400 rounded-lg text-primary input-focus" required="">
+                            </div>
+                        </div>
+                        <div>
+                            <label for="measuredBy" class="block text-sm text-gray-400 mb-2">测量人</label>
+                            <input type="text" id="measuredBy" name="measuredBy" class="w-full px-4 py-3 bg-dark-500 border border-dark-400 rounded-lg text-primary input-focus" required="">
+                        </div>
+                        <div>
+                            <label for="recordNotes" class="block text-sm text-gray-400 mb-2">备注</label>
+                            <textarea id="recordNotes" name="recordNotes" rows="3" class="w-full px-4 py-3 bg-dark-500 border border-dark-400 rounded-lg text-primary input-focus"></textarea>
+                        </div>
+                        <div class="flex justify-end">
+                            <button type="submit" class="bg-dark-500 hover:bg-dark-400 text-primary px-6 py-3 rounded-lg transition-all-300 hover-scale">
+                                保存记录
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- 曲线分析页面 -->
+            <div id="growthChartPage" class="page hidden">
+                <div class="bg-dark-600 border border-dark-400 rounded-lg p-6">
+                    <div class="flex items-center justify-between mb-8">
+                        <h2 class="text-2xl font-light">生长<span class="font-normal">曲线分析</span></h2>
+                        <button class="backBtn text-gray-400 hover:text-primary transition-all-300">
+                            <i class="fa fa-arrow-left"></i> 返回
+                        </button>
+                    </div>
+                    <div class="mb-8">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            <div>
+                                <label for="chartBabySelect" class="block text-sm text-gray-400 mb-2">选择新生儿</label>
+                                <select id="chartBabySelect" name="chartBabySelect" class="w-full px-4 py-3 bg-dark-500 border border-dark-400 rounded-lg text-primary input-focus" required="">
+                                    <option value="">请选择</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="chartMetricSelect" class="block text-sm text-gray-400 mb-2">选择指标</label>
+                                <select id="chartMetricSelect" name="chartMetricSelect" class="w-full px-4 py-3 bg-dark-500 border border-dark-400 rounded-lg text-primary input-focus" required="">
+                                    <option value="weight">体重</option>
+                                    <option value="height">身高</option>
+                                    <option value="headCircumference">头围</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="chartTimeRange" class="block text-sm text-gray-400 mb-2">时间范围</label>
+                                <select id="chartTimeRange" name="chartTimeRange" class="w-full px-4 py-3 bg-dark-500 border border-dark-400 rounded-lg text-primary input-focus">
+                                    <option value="all">全部</option>
+                                    <option value="1month">1个月</option>
+                                    <option value="3months">3个月</option>
+                                    <option value="6months">6个月</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mb-6">
+                        <div id="babyInfo" class="bg-dark-500 p-4 rounded-lg mb-6">
+                            <div class="flex flex-wrap items-center gap-6">
+                                <div>
+                                    <span class="text-sm text-gray-400">姓名:</span>
+                                    <span id="chartBabyName" class="ml-1 font-medium">-</span>
+                                </div>
+                                <div>
+                                    <span class="text-sm text-gray-400">性别:</span>
+                                    <span id="chartBabyGender" class="ml-1 font-medium">-</span>
+                                </div>
+                                <div>
+                                    <span class="text-sm text-gray-400">年龄:</span>
+                                    <span id="chartBabyAge" class="ml-1 font-medium">-</span>
+                                </div>
+                                <div>
+                                    <span class="text-sm text-gray-400">最新体重:</span>
+                                    <span id="chartLatestWeight" class="ml-1 font-medium">-</span>
+                                </div>
+                                <div>
+                                    <span class="text-sm text-gray-400">最新身高:</span>
+                                    <span id="chartLatestHeight" class="ml-1 font-medium">-</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-dark-500 border border-dark-400 rounded-lg p-4">
+                            <canvas id="growthChart" height="300"></canvas>
+                        </div>
+                    </div>
+                    <div id="growthAnalysis" class="bg-dark-500 p-4 rounded-lg">
+                        <h3 class="text-lg font-light mb-3">生长<span class="font-normal">分析</span></h3>
+                        <p id="analysisText" class="text-gray-400">请选择新生儿查看生长分析</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 报告生成页面 -->
+            <div id="reportPage" class="page hidden">
+                <div class="bg-dark-600 border border-dark-400 rounded-lg p-6">
+                    <div class="flex items-center justify-between mb-8">
+                        <h2 class="text-2xl font-light">生成<span class="font-normal">生长报告</span></h2>
+                        <button class="backBtn text-gray-400 hover:text-primary transition-all-300">
+                            <i class="fa fa-arrow-left"></i> 返回
+                        </button>
+                    </div>
+                    <div class="mb-8">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            <div>
+                                <label for="reportBabySelect" class="block text-sm text-gray-400 mb-2">选择新生儿</label>
+                                <select id="reportBabySelect" name="reportBabySelect" class="w-full px-4 py-3 bg-dark-500 border border-dark-400 rounded-lg text-primary input-focus" required="">
+                                    <option value="">请选择</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="reportType" class="block text-sm text-gray-400 mb-2">报告类型</label>
+                                <select id="reportType" name="reportType" class="w-full px-4 py-3 bg-dark-500 border border-dark-400 rounded-lg text-primary input-focus">
+                                    <option value="complete">完整报告</option>
+                                    <option value="summary">简要报告</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="reportTimeRange" class="block text-sm text-gray-400 mb-2">时间范围</label>
+                                <select id="reportTimeRange" name="reportTimeRange" class="w-full px-4 py-3 bg-dark-500 border border-dark-400 rounded-lg text-primary input-focus">
+                                    <option value="all">全部</option>
+                                    <option value="1month">1个月</option>
+                                    <option value="3months">3个月</option>
+                                    <option value="6months">6个月</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex justify-end mb-8">
+                        <button id="generateReportBtn" class="bg-dark-500 hover:bg-dark-400 text-primary px-6 py-3 rounded-lg transition-all-300 hover-scale">
+                            <i class="fa fa-file-pdf-o mr-2"></i> 生成报告
+                        </button>
+                    </div>
+                    <div id="reportPreview" class="border border-dark-400 rounded-lg p-6 bg-dark-600 hidden">
+                        <div class="text-center mb-8">
+                            <h2 class="text-2xl font-light mb-2">新生儿<span class="font-normal">生长发育报告</span></h2>
+                            <p class="text-gray-400" id="reportDate"></p>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+                            <div>
+                                <h3 class="text-lg font-light mb-4">基本<span class="font-normal">信息</span></h3>
+                                <table class="w-full">
+                                    <tbody>
+                                        <tr>
+                                            <td class="py-2 text-gray-400">姓名:</td>
+                                            <td id="reportBabyName" class="py-2 font-medium pl-4">-</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="py-2 text-gray-400">性别:</td>
+                                            <td id="reportBabyGenderText" class="py-2 font-medium pl-4">-</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="py-2 text-gray-400">出生日期:</td>
+                                            <td id="reportBirthDate" class="py-2 font-medium pl-4">-</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="py-2 text-gray-400">当前年龄:</td>
+                                            <td id="reportBabyAgeText" class="py-2 font-medium pl-4">-</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div>
+                                <h3 class="text-lg font-light mb-4">出生<span class="font-normal">数据</span></h3>
+                                <table class="w-full">
+                                    <tbody>
+                                        <tr>
+                                            <td class="py-2 text-gray-400">出生体重:</td>
+                                            <td id="reportBirthWeight" class="py-2 font-medium pl-4">-</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="py-2 text-gray-400">出生身高:</td>
+                                            <td id="reportBirthHeight" class="py-2 font-medium pl-4">-</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="py-2 text-gray-400">出生头围:</td>
+                                            <td id="reportBirthHeadCircumference" class="py-2 font-medium pl-4">-</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div class="mb-8">
+                            <h3 class="text-lg font-light mb-4">最新<span class="font-normal">生长数据</span></h3>
+                            <div class="overflow-x-auto scrollbar-thin">
+                                <table class="w-full min-w-[600px]">
+                                    <thead>
+                                        <tr class="bg-dark-500">
+                                            <th class="py-3 px-4 text-left text-gray-400 font-normal">测量日期</th>
+                                            <th class="py-3 px-4 text-left text-gray-400 font-normal">体重 (kg)</th>
+                                            <th class="py-3 px-4 text-left text-gray-400 font-normal">身高 (cm)</th>
+                                            <th class="py-3 px-4 text-left text-gray-400 font-normal">头围 (cm)</th>
+                                            <th class="py-3 px-4 text-left text-gray-400 font-normal">测量人</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="reportLatestData">
+                                        <tr>
+                                            <td colspan="5" class="py-6 text-center text-gray-500">暂无数据</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div class="mb-8">
+                            <h3 class="text-lg font-light mb-4">生长<span class="font-normal">曲线</span></h3>
+                            <div class="bg-dark-500 border border-dark-400 rounded-lg p-4">
+                                <canvas id="reportChart" height="250"></canvas>
+                            </div>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-light mb-4">生长<span class="font-normal">分析</span></h3>
+                            <div class="bg-dark-500 p-4 rounded-lg">
+                                <p id="reportAnalysisText" class="text-gray-400">暂无分析数据</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 底部导航栏 -->
+    <nav class="fixed bottom-0 left-0 right-0 bg-dark-600 border-t border-dark-400 z-40">
+        <div class="container mx-auto px-4">
+            <div class="flex justify-around">
+                <button class="nav-btn active flex flex-col items-center py-3 px-4 w-1/4 text-gray-400 hover:text-primary transition-all-300" data-target="homePage">
+                    <i class="fa fa-home text-xl"></i>
+                    <span class="text-xs mt-1">首页</span>
+                </button>
+                <button class="nav-btn flex flex-col items-center py-3 px-4 w-1/4 text-gray-400 hover:text-primary transition-all-300" data-target="recordDataPage">
+                    <i class="fa fa-pencil text-xl"></i>
+                    <span class="text-xs mt-1">记录数据</span>
+                </button>
+                <button class="nav-btn flex flex-col items-center py-3 px-4 w-1/4 text-gray-400 hover:text-primary transition-all-300" data-target="growthChartPage">
+                    <i class="fa fa-line-chart text-xl"></i>
+                    <span class="text-xs mt-1">曲线分析</span>
+                </button>
+                <button class="nav-btn flex flex-col items-center py-3 px-4 w-1/4 text-gray-400 hover:text-primary transition-all-300" data-target="reportPage">
+                    <i class="fa fa-file-text-o text-xl"></i>
+                    <span class="text-xs mt-1">报告生成</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 模态框 -->
+    <div id="modal" class="fixed inset-0 bg-black bg-opacity-70 z-50 flex items-center justify-center hidden">
+        <div class="bg-dark-600 border border-dark-400 rounded-lg shadow-xl p-6 max-w-md w-full mx-4 animate-slide-up">
+            <div class="flex justify-between items-center mb-4">
+                <h3 id="modalTitle" class="text-xl font-light">提示</h3>
+                <button id="closeModal" class="text-gray-400 hover:text-primary transition-all-300">
+                    <i class="fa fa-times"></i>
+                </button>
+            </div>
+            <div id="modalContent" class="mb-6 text-gray-400">
+                <!-- 模态框内容将在这里动态生成 -->
+            </div>
+            <div class="flex justify-end">
+                <button id="modalConfirm" class="bg-dark-500 hover:bg-dark-400 text-primary px-4 py-2 rounded-lg transition-all-300 hover-scale">
+                    确定
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 鼠标跟随效果容器 -->
+    <div id="mouse-follow-container" class="fixed inset-0 pointer-events-none z-10"></div>
+
+    <script>
+        // WHO标准数据 - 简化版（0-12个月）
+        const whoStandardData = {
+            weight: {
+                male: {
+                    p3: [2.26, 3.09, 3.94, 4.69, 5.25, 5.66, 5.97, 6.24, 6.46, 6.67, 6.86, 7.04, 7.21],
+                    p10: [2.5, 3.4, 4.3, 5.1, 5.7, 6.1, 6.4, 6.7, 6.9, 7.1, 7.3, 7.5, 7.7],
+                    p50: [3.3, 4.3, 5.2, 6.0, 6.7, 7.2, 7.6, 7.9, 8.2, 8.4, 8.7, 8.9, 9.1],
+                    p90: [4.2, 5.3, 6.3, 7.2, 7.9, 8.5, 8.9, 9.3, 9.6, 9.9, 10.2, 10.4, 10.7],
+                    p97: [4.66, 6.33, 7.97, 9.37, 10.39, 11.15, 11.72, 12.20, 12.60, 13.00, 13.34, 13.68, 14.00]
+                },
+                female: {
+                    p3: [2.26, 2.98, 3.72, 4.40, 4.93, 5.33, 5.64, 5.90, 6.13, 6.34, 6.53, 6.71, 6.87],
+                    p10: [2.5, 3.3, 4.1, 4.8, 5.4, 5.8, 6.1, 6.4, 6.6, 6.8, 7.0, 7.2, 7.3],
+                    p50: [3.2, 4.2, 5.1, 5.8, 6.4, 6.9, 7.2, 7.5, 7.8, 8.0, 8.2, 8.4, 8.6],
+                    p90: [4.1, 5.2, 6.2, 7.0, 7.7, 8.2, 8.6, 9.0, 9.3, 9.5, 9.8, 10.0, 10.2],
+                    p97: [4.65, 6.04, 7.46, 8.71, 9.66, 10.39, 10.97, 11.49, 11.93, 12.33, 12.66, 13.01, 13.33]
+                }
+            },
+            height: {
+                male: {
+                    p3: [45.2, 48.7, 52.2, 55.3, 57.9, 59.9, 61.4, 62.7, 63.9, 65.2, 66.4, 67.5, 68.6],
+                    p10: [46.5, 50.0, 53.5, 56.6, 59.2, 61.2, 62.7, 64.0, 65.2, 66.5, 67.7, 68.8, 69.9],
+                    p50: [49.9, 53.7, 57.1, 60.2, 62.7, 64.7, 66.2, 67.5, 68.7, 70.0, 71.2, 72.3, 73.4],
+                    p90: [53.3, 57.4, 60.8, 63.9, 66.4, 68.4, 69.9, 71.2, 72.4, 73.7, 74.9, 76.0, 77.1],
+                    p97: [55.8, 61.2, 65.7, 69.0, 71.7, 73.9, 75.8, 77.4, 78.7, 80.5, 82.1, 83.7, 85.0]
+                },
+                female: {
+                    p3: [44.7, 47.9, 51.1, 54.2, 56.7, 58.6, 59.9, 61.2, 62.5, 63.7, 64.9, 66.1, 67.2],
+                    p10: [46.0, 49.2, 52.4, 55.5, 58.0, 59.9, 61.2, 62.5, 63.7, 64.9, 66.1, 67.2, 68.3],
+                    p50: [49.1, 52.8, 56.2, 59.2, 61.6, 63.5, 64.9, 66.2, 67.4, 68.6, 69.8, 70.9, 72.0],
+                    p90: [52.5, 56.5, 59.9, 62.9, 65.3, 67.2, 68.6, 69.9, 71.1, 72.3, 73.5, 74.6, 75.7],
+                    p97: [55.0, 60.9, 64.7, 67.5, 69.5, 71.5, 73.3, 74.9, 76.4, 77.9, 79.3, 80.7, 82.0]
+                }
+            },
+            headCircumference: {
+                male: {
+                    p3: [32.6, 35.1, 36.9, 38.4, 39.6, 40.7, 41.5, 42.3, 42.9, 43.5, 44.0, 44.5, 44.9],
+                    p10: [33.3, 35.8, 37.6, 39.1, 40.3, 41.4, 42.2, 43.0, 43.6, 44.2, 44.7, 45.2, 45.6],
+                    p50: [34.9, 37.5, 39.3, 40.8, 42.0, 43.1, 43.9, 44.7, 45.3, 45.9, 46.4, 46.9, 47.3],
+                    p90: [36.5, 39.2, 41.0, 42.5, 43.7, 44.8, 45.6, 46.4, 47.0, 47.6, 48.1, 48.6, 49.0],
+                    p97: [39.5, 41.3, 43.9, 45.6, 47.4, 48.5, 49.0, 49.5, 50.0, 50.5, 51.0, 51.5, 52.0]
+                },
+                female: {
+                    p3: [32.0, 34.3, 36.0, 37.5, 38.7, 39.8, 40.6, 41.3, 42.0, 42.6, 43.1, 43.6, 44.1],
+                    p10: [32.7, 35.0, 36.7, 38.2, 39.4, 40.5, 41.3, 42.0, 42.7, 43.3, 43.8, 44.3, 44.7],
+                    p50: [34.3, 36.9, 38.7, 40.2, 41.4, 42.5, 43.3, 44.0, 44.7, 45.3, 45.8, 46.3, 46.7],
+                    p90: [35.9, 38.6, 40.4, 41.9, 43.1, 44.2, 45.0, 45.7, 46.3, 46.9, 47.4, 47.9, 48.3],
+                    p97: [38.8, 40.5, 43.0, 44.6, 46.3, 47.5, 48.0, 48.5, 49.0, 49.5, 50.0, 50.5, 51.0]
+                }
+            }
+        };
+
+        // 应用状态
+        const appState = {
+            babies: [],
+            growthRecords: [],
+            currentBaby: null,
+            currentPage: 'homePage',
+            growthChart: null,
+            reportChart: null
+        };
+
+        // DOM元素
+        const elements = {
+            pages: document.querySelectorAll('.page'),
+            navButtons: document.querySelectorAll('.nav-btn'),
+            addBabyBtn: document.getElementById('addBabyBtn'),
+            recordDataBtn: document.getElementById('recordDataBtn'),
+            backButtons: document.querySelectorAll('.backBtn'),
+            babyList: document.getElementById('babyList'),
+            noBabiesMsg: document.getElementById('noBabiesMsg'),
+            babySelect: document.getElementById('babySelect'),
+            selectBaby: document.getElementById('selectBaby'),
+            chartBabySelect: document.getElementById('chartBabySelect'),
+            reportBabySelect: document.getElementById('reportBabySelect'),
+            chartMetricSelect: document.getElementById('chartMetricSelect'),
+            chartTimeRange: document.getElementById('chartTimeRange'),
+            reportType: document.getElementById('reportType'),
+            reportTimeRange: document.getElementById('reportTimeRange'),
+            generateReportBtn: document.getElementById('generateReportBtn'),
+            reportPreview: document.getElementById('reportPreview'),
+            modal: document.getElementById('modal'),
+            modalTitle: document.getElementById('modalTitle'),
+            modalContent: document.getElementById('modalContent'),
+            modalConfirm: document.getElementById('modalConfirm'),
+            closeModal: document.getElementById('closeModal'),
+            currentDate: document.getElementById('currentDate'),
+            mouseFollowContainer: document.getElementById('mouse-follow-container')
+        };
+
+        // 表单
+        const forms = {
+            addBabyForm: document.getElementById('addBabyForm'),
+            recordDataForm: document.getElementById('recordDataForm')
+        };
+
+        // 初始化应用
+        function initApp() {
+            // 设置当前日期
+            const now = new Date();
+            elements.currentDate.textContent = now.toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' });
+            
+            // 加载数据
+            loadData();
+            
+            // 初始化事件监听
+            initEventListeners();
+            
+            // 初始化页面
+            updateBabyList();
+            updateBabySelectors();
+            
+            // 初始化鼠标跟随效果
+            initMouseFollowEffect();
+            
+            // 初始化滚动渐入效果
+            initScrollReveal();
+        }
+
+        // 加载数据
+        function loadData() {
+            const savedBabies = localStorage.getItem('babyGrowthTracker_babies');
+            const savedRecords = localStorage.getItem('babyGrowthTracker_records');
+            
+            if (savedBabies) {
+                appState.babies = JSON.parse(savedBabies);
+            }
+            
+            if (savedRecords) {
+                appState.growthRecords = JSON.parse(savedRecords);
+            }
+        }
+
+        // 保存数据
+        function saveData() {
+            localStorage.setItem('babyGrowthTracker_babies', JSON.stringify(appState.babies));
+            localStorage.setItem('babyGrowthTracker_records', JSON.stringify(appState.growthRecords));
+        }
+
+        // 初始化事件监听
+        function initEventListeners() {
+            // 导航按钮
+            elements.navButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    const targetPage = button.dataset.target;
+                    navigateToPage(targetPage);
+                });
+            });
+
+            // 返回按钮
+            elements.backButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    navigateToPage('homePage');
+                });
+            });
+
+            // 添加新生儿按钮
+            elements.addBabyBtn.addEventListener('click', () => {
+                navigateToPage('addBabyPage');
+            });
+
+            // 记录数据按钮
+            elements.recordDataBtn.addEventListener('click', () => {
+                if (appState.babies.length === 0) {
+                    showModal('提示', '请先添加新生儿信息', () => {
+                        navigateToPage('addBabyPage');
+                    });
+                    return;
+                }
+                navigateToPage('recordDataPage');
+            });
+
+            // 添加新生儿表单提交
+            forms.addBabyForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                addNewBaby();
+            });
+
+            // 记录数据表单提交
+            forms.recordDataForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                recordGrowthData();
+            });
+
+            // 图表选择器变更
+            elements.chartBabySelect.addEventListener('change', updateGrowthChart);
+            elements.chartMetricSelect.addEventListener('change', updateGrowthChart);
+            elements.chartTimeRange.addEventListener('change', updateGrowthChart);
+
+            // 生成报告按钮
+            elements.generateReportBtn.addEventListener('click', generateReport);
+
+            // 模态框按钮
+            elements.closeModal.addEventListener('click', hideModal);
+            elements.modalConfirm.addEventListener('click', () => {
+                const confirmAction = elements.modalConfirm.dataset.action;
+                if (confirmAction && window[confirmAction]) {
+                    window[confirmAction]();
+                }
+                hideModal();
+            });
+
+            // 顶部新生儿选择器
+            elements.babySelect.addEventListener('change', (e) => {
+                const babyId = e.target.value;
+                if (babyId) {
+                    appState.currentBaby = appState.babies.find(baby => baby.id === babyId);
+                } else {
+                    appState.currentBaby = null;
+                }
+            });
+        }
+
+        // 导航到页面
+        function navigateToPage(pageId) {
+            // 隐藏所有页面
+            elements.pages.forEach(page => {
+                page.classList.add('hidden');
+                page.classList.remove('active');
+            });
+
+            // 显示目标页面
+            const targetPage = document.getElementById(pageId);
+            if (targetPage) {
+                targetPage.classList.remove('hidden');
+                targetPage.classList.add('active');
+                appState.currentPage = pageId;
+
+                // 更新导航按钮状态
+                elements.navButtons.forEach(button => {
+                    if (button.dataset.target === pageId) {
+                        button.classList.add('active');
+                        button.classList.add('text-primary');
+                        button.classList.remove('text-gray-400');
+                    } else {
+                        button.classList.remove('active');
+                        button.classList.remove('text-primary');
+                        button.classList.add('text-gray-400');
+                    }
+                });
+
+                // 页面特定初始化
+                if (pageId === 'recordDataPage') {
+                    initRecordDataPage();
+                } else if (pageId === 'growthChartPage') {
+                    initGrowthChartPage();
+                } else if (pageId === 'reportPage') {
+                    initReportPage();
+                }
+            }
+        }
+
+        // 初始化记录数据页面
+        function initRecordDataPage() {
+            // 设置默认日期为当前时间
+            const now = new Date();
+            const dateStr = now.toISOString().split('T')[0];
+            
+            document.getElementById('recordDate').value = dateStr;
+            
+            // 更新新生儿选择器
+            updateBabySelector(elements.selectBaby);
+        }
+
+        // 初始化生长曲线页面
+        function initGrowthChartPage() {
+            // 更新新生儿选择器
+            updateBabySelector(elements.chartBabySelect);
+            
+            // 初始化图表
+            if (!appState.growthChart) {
+                const ctx = document.getElementById('growthChart').getContext('2d');
+                appState.growthChart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: [],
+                        datasets: []
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            title: {
+                                display: true,
+                                text: '生长曲线',
+                                color: '#f8f8f8',
+                                font: {
+                                    family: 'Inter, system-ui, sans-serif',
+                                    size: 16,
+                                    weight: 'normal'
+                                }
+                            },
+                            tooltip: {
+                                mode: 'index',
+                                intersect: false,
+                                backgroundColor: '#1a1a1a',
+                                titleColor: '#f8f8f8',
+                                bodyColor: '#f8f8f8',
+                                borderColor: '#333333',
+                                borderWidth: 1
+                            },
+                            legend: {
+                                position: 'top',
+                                labels: {
+                                    color: '#f8f8f8',
+                                    font: {
+                                        family: 'Inter, system-ui, sans-serif',
+                                        size: 12
+                                    },
+                                    usePointStyle: true,
+                                    pointStyle: 'circle'
+                                }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                title: {
+                                    display: true,
+                                    text: '月龄',
+                                    color: '#f8f8f8',
+                                    font: {
+                                        family: 'Inter, system-ui, sans-serif',
+                                        size: 12,
+                                        weight: 'normal'
+                                    }
+                                },
+                                grid: {
+                                    color: 'rgba(255, 255, 255, 0.05)'
+                                },
+                                ticks: {
+                                    color: '#f8f8f8'
+                                }
+                            },
+                            y: {
+                                title: {
+                                    display: true,
+                                    text: '数值',
+                                    color: '#f8f8f8',
+                                    font: {
+                                        family: 'Inter, system-ui, sans-serif',
+                                        size: 12,
+                                        weight: 'normal'
+                                    }
+                                },
+                                grid: {
+                                    color: 'rgba(255, 255, 255, 0.05)'
+                                },
+                                ticks: {
+                                    color: '#f8f8f8'
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+            
+            // 如果有选中的新生儿，更新图表
+            if (appState.currentBaby) {
+                elements.chartBabySelect.value = appState.currentBaby.id;
+                updateGrowthChart();
+            }
+        }
+
+        // 初始化报告页面
+        function initReportPage() {
+            // 更新新生儿选择器
+            updateBabySelector(elements.reportBabySelect);
+            
+            // 隐藏报告预览
+            elements.reportPreview.classList.add('hidden');
+        }
+
+        // 更新新生儿列表
+        function updateBabyList() {
+            // 清空列表
+            elements.babyList.innerHTML = '';
+            
+            if (appState.babies.length === 0) {
+                // 显示无数据提示
+                elements.noBabiesMsg.classList.remove('hidden');
+                elements.babyList.appendChild(elements.noBabiesMsg);
+            } else {
+                // 隐藏无数据提示
+                elements.noBabiesMsg.classList.add('hidden');
+                
+                // 添加新生儿卡片
+                appState.babies.forEach(baby => {
+                    const card = createBabyCard(baby);
+                    elements.babyList.appendChild(card);
+                });
+            }
+            
+            // 更新顶部选择器
+            updateBabySelector(elements.babySelect);
+        }
+
+        // 创建新生儿卡片
+        function createBabyCard(baby) {
+            const card = document.createElement('div');
+            card.className = 'bg-dark-500 border border-dark-400 rounded-lg p-5 transition-all-300 hover-scale';
+            
+            // 计算年龄
+            const today = new Date();
+            const birthDate = new Date(baby.birthDate);
+            const ageInDays = Math.floor((today - birthDate) / (1000 * 60 * 60 * 24));
+            const ageInMonths = Math.floor(ageInDays / 30);
+            
+            // 获取最新生长数据
+            const babyRecords = appState.growthRecords.filter(record => record.babyId === baby.id);
+            const latestRecord = babyRecords.length > 0 
+                ? babyRecords.sort((a, b) => new Date(b.date) - new Date(a.date))[0]
+                : null;
+            
+            card.innerHTML = `
+                <div class="flex justify-between items-start mb-4">
+                    <h3 class="text-lg font-light text-primary">${baby.name}</h3>
+                    <span class="text-sm ${baby.gender === 'male' ? 'text-blue-400' : 'text-pink-400'}">${baby.gender === 'male' ? '男' : '女'}</span>
+                </div>
+                <div class="text-sm text-gray-400 mb-4">
+                    <div class="flex justify-between mb-2">
+                        <span>出生日期:</span>
+                        <span>${formatDate(baby.birthDate)}</span>
+                    </div>
+                    <div class="flex justify-between mb-2">
+                        <span>年龄:</span>
+                        <span>${ageInMonths}个月 ${ageInDays % 30}天</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>出生体重:</span>
+                        <span>${baby.birthWeight} kg</span>
+                    </div>
+                </div>
+                ${latestRecord ? `
+                <div class="bg-dark-600 p-4 rounded-lg mb-4">
+                    <div class="text-xs text-gray-500 mb-2">最新数据 (${formatDate(latestRecord.date)})</div>
+                    <div class="grid grid-cols-3 gap-3 text-sm">
+                        <div>
+                            <div class="text-gray-500">体重</div>
+                            <div class="font-medium">${latestRecord.weight} kg</div>
+                        </div>
+                        <div>
+                            <div class="text-gray-500">身高</div>
+                            <div class="font-medium">${latestRecord.height} cm</div>
+                        </div>
+                        <div>
+                            <div class="text-gray-500">头围</div>
+                            <div class="font-medium">${latestRecord.headCircumference} cm</div>
+                        </div>
+                    </div>
+                </div>
+                ` : '<div class="text-sm text-gray-500 mb-4">暂无生长数据记录</div>'}
+                <div class="flex justify-between">
+                    <button class="viewGrowthBtn text-primary hover:text-primary/80 text-sm flex items-center transition-all-300" data-baby-id="${baby.id}">
+                        <i class="fa fa-line-chart mr-1"></i> 查看曲线
+                    </button>
+                    <button class="recordDataBtn text-primary hover:text-primary/80 text-sm flex items-center transition-all-300" data-baby-id="${baby.id}">
+                        <i class="fa fa-pencil mr-1"></i> 记录数据
+                    </button>
+                </div>
+            `;
+            
+            // 添加事件监听
+            card.querySelector('.viewGrowthBtn').addEventListener('click', () => {
+                appState.currentBaby = baby;
+                navigateToPage('growthChartPage');
+                setTimeout(() => {
+                    elements.chartBabySelect.value = baby.id;
+                    updateGrowthChart();
+                }, 100);
+            });
+            
+            card.querySelector('.recordDataBtn').addEventListener('click', () => {
+                appState.currentBaby = baby;
+                navigateToPage('recordDataPage');
+                setTimeout(() => {
+                    elements.selectBaby.value = baby.id;
+                }, 100);
+            });
+            
+            return card;
+        }
+
+        // 更新新生儿选择器
+        function updateBabySelector(selectElement) {
+            // 清空选择器
+            selectElement.innerHTML = '<option value="">请选择</option>';
+            
+            // 添加新生儿选项
+            appState.babies.forEach(baby => {
+                const option = document.createElement('option');
+                option.value = baby.id;
+                option.textContent = baby.name;
+                selectElement.appendChild(option);
+            });
+            
+            // 如果有当前选中的新生儿，设置为选中状态
+            if (appState.currentBaby) {
+                selectElement.value = appState.currentBaby.id;
+            }
+        }
+
+        // 更新所有新生儿选择器
+        function updateBabySelectors() {
+            updateBabySelector(elements.babySelect);
+            updateBabySelector(elements.selectBaby);
+            updateBabySelector(elements.chartBabySelect);
+            updateBabySelector(elements.reportBabySelect);
+        }
+
+        // 添加新新生儿
+        function addNewBaby() {
+            const formData = new FormData(forms.addBabyForm);
+            
+            const newBaby = {
+                id: generateId(),
+                name: formData.get('babyName'),
+                gender: formData.get('babyGender'),
+                birthDate: formData.get('birthDate'),
+                birthWeight: parseFloat(formData.get('birthWeight')),
+                birthHeight: parseFloat(formData.get('birthHeight')),
+                birthHeadCircumference: parseFloat(formData.get('birthHeadCircumference')),
+                notes: formData.get('babyNotes') || ''
+            };
+            
+            // 添加到应用状态
+            appState.babies.push(newBaby);
+            
+            // 保存数据
+            saveData();
+            
+            // 更新UI
+            updateBabyList();
+            
+            // 显示成功消息
+            showModal('成功', '新生儿信息已添加', () => {
+                // 重置表单
+                forms.addBabyForm.reset();
+                
+                // 导航到首页
+                navigateToPage('homePage');
+            });
+        }
+
+        // 记录生长数据
+        function recordGrowthData() {
+            const formData = new FormData(forms.recordDataForm);
+            const babyId = formData.get('selectBaby');
+            
+            if (!babyId) {
+                showModal('错误', '请选择新生儿');
+                return;
+            }
+            
+            const newRecord = {
+                id: generateId(),
+                babyId: babyId,
+                date: formData.get('recordDate'),
+                weight: parseFloat(formData.get('recordWeight')),
+                height: parseFloat(formData.get('recordHeight')),
+                headCircumference: parseFloat(formData.get('recordHeadCircumference')),
+                measuredBy: formData.get('measuredBy'),
+                notes: formData.get('recordNotes') || ''
+            };
+            
+            // 添加到应用状态
+            appState.growthRecords.push(newRecord);
+            
+            // 保存数据
+            saveData();
+            
+            // 更新UI
+            updateBabyList();
+            
+            // 显示成功消息
+            showModal('成功', '生长数据已记录', () => {
+                // 重置表单
+                forms.recordDataForm.reset();
+                
+                // 设置默认日期为当前时间
+                const now = new Date();
+                const dateStr = now.toISOString().split('T')[0];
+                
+                document.getElementById('recordDate').value = dateStr;
+                
+                // 保持选择的新生儿
+                document.getElementById('selectBaby').value = babyId;
+            });
+        }
+
+        // 更新生长曲线
+        function updateGrowthChart() {
+            const babyId = elements.chartBabySelect.value;
+            const metric = elements.chartMetricSelect.value;
+            const timeRange = elements.chartTimeRange.value;
+            
+            if (!babyId) {
+                // 清空图表
+                if (appState.growthChart) {
+                    appState.growthChart.data.labels = [];
+                    appState.growthChart.data.datasets = [];
+                    appState.growthChart.update();
+                }
+                
+                // 清空婴儿信息
+                document.getElementById('chartBabyName').textContent = '-';
+                document.getElementById('chartBabyGender').textContent = '-';
+                document.getElementById('chartBabyAge').textContent = '-';
+                document.getElementById('chartLatestWeight').textContent = '-';
+                document.getElementById('chartLatestHeight').textContent = '-';
+                
+                // 清空分析文本
+                document.getElementById('analysisText').textContent = '请选择新生儿查看生长分析';
+                
+                return;
+            }
+            
+            // 获取新生儿信息
+            const baby = appState.babies.find(b => b.id === babyId);
+            if (!baby) return;
+            
+            // 计算年龄
+            const today = new Date();
+            const birthDate = new Date(baby.birthDate);
+            const ageInDays = Math.floor((today - birthDate) / (1000 * 60 * 60 * 24));
+            const ageInMonths = Math.floor(ageInDays / 30);
+            
+            // 更新婴儿信息
+            document.getElementById('chartBabyName').textContent = baby.name;
+            document.getElementById('chartBabyGender').textContent = baby.gender === 'male' ? '男' : '女';
+            document.getElementById('chartBabyAge').textContent = `${ageInMonths}个月 ${ageInDays % 30}天`;
+            
+            // 获取生长记录
+            let records = appState.growthRecords.filter(record => record.babyId === babyId);
+            
+            // 按日期排序
+            records.sort((a, b) => new Date(a.date) - new Date(b.date));
+            
+            // 根据时间范围筛选
+            if (timeRange !== 'all') {
+                const days = timeRange === '1month' ? 30 : (timeRange === '3months' ? 90 : 180);
+                const cutoffDate = new Date();
+                cutoffDate.setDate(cutoffDate.getDate() - days);
+                records = records.filter(record => new Date(record.date) >= cutoffDate);
+            }
+            
+            // 获取最新记录
+            const latestRecord = records.length > 0 ? records[records.length - 1] : null;
+            if (latestRecord) {
+                document.getElementById('chartLatestWeight').textContent = `${latestRecord.weight} kg`;
+                document.getElementById('chartLatestHeight').textContent = `${latestRecord.height} cm`;
+            } else {
+                document.getElementById('chartLatestWeight').textContent = '-';
+                document.getElementById('chartLatestHeight').textContent = '-';
+            }
+            
+            // 准备图表数据
+            const labels = [];
+            const data = [];
+            
+            // 添加出生数据
+            labels.push('出生');
+            data.push({
+                x: 0,
+                y: metric === 'weight' ? baby.birthWeight : (metric === 'height' ? baby.birthHeight : baby.birthHeadCircumference),
+                date: baby.birthDate
+            });
+            
+            // 添加生长记录
+            records.forEach(record => {
+                const recordDate = new Date(record.date);
+                const daysSinceBirth = Math.floor((recordDate - birthDate) / (1000 * 60 * 60 * 24));
+                const monthsSinceBirth = daysSinceBirth / 30;
+                
+                labels.push(formatDate(record.date));
+                data.push({
+                    x: monthsSinceBirth,
+                    y: metric === 'weight' ? record.weight : (metric === 'height' ? record.height : record.headCircumference),
+                    date: record.date
+                });
+            });
+            
+            // 获取WHO标准数据
+            const whoData = whoStandardData[metric][baby.gender];
+            
+            // 准备WHO标准曲线数据
+            const whoLabels = Array.from({length: 13}, (_, i) => i);
+            
+            // 更新图表
+            if (appState.growthChart) {
+                appState.growthChart.data.labels = labels;
+                appState.growthChart.data.datasets = [
+                    {
+                        label: '实际值',
+                        data: data,
+                        borderColor: '#f8f8f8',
+                        backgroundColor: 'rgba(248, 248, 248, 0.1)',
+                        borderWidth: 2,
+                        pointBackgroundColor: '#f8f8f8',
+                        pointRadius: 4,
+                        tension: 0.3,
+                        fill: false
+                    },
+                    {
+                        label: 'WHO P3',
+                        data: whoLabels.map((month, i) => ({x: month, y: whoData.p3[i]})),
+                        borderColor: 'rgba(244, 67, 54, 0.5)',
+                        borderWidth: 1,
+                        pointRadius: 0,
+                        borderDash: [5, 5],
+                        fill: false
+                    },
+                    {
+                        label: 'WHO P10',
+                        data: whoLabels.map((month, i) => ({x: month, y: whoData.p10[i]})),
+                        borderColor: 'rgba(255, 193, 7, 0.5)',
+                        borderWidth: 1,
+                        pointRadius: 0,
+                        borderDash: [5, 5],
+                        fill: false
+                    },
+                    {
+                        label: 'WHO P50',
+                        data: whoLabels.map((month, i) => ({x: month, y: whoData.p50[i]})),
+                        borderColor: 'rgba(76, 175, 80, 0.5)',
+                        borderWidth: 1.5,
+                        pointRadius: 0,
+                        fill: false
+                    },
+                    {
+                        label: 'WHO P90',
+                        data: whoLabels.map((month, i) => ({x: month, y: whoData.p90[i]})),
+                        borderColor: 'rgba(255, 193, 7, 0.5)',
+                        borderWidth: 1,
+                        pointRadius: 0,
+                        borderDash: [5, 5],
+                        fill: false
+                    },
+                    {
+                        label: 'WHO P97',
+                        data: whoLabels.map((month, i) => ({x: month, y: whoData.p97[i]})),
+                        borderColor: 'rgba(244, 67, 54, 0.5)',
+                        borderWidth: 1,
+                        pointRadius: 0,
+                        borderDash: [5, 5],
+                        fill: false
+                    }
+                ];
+                
+                // 更新图表标题和Y轴标签
+                const metricName = metric === 'weight' ? '体重 (kg)' : (metric === 'height' ? '身高 (cm)' : '头围 (cm)');
+                appState.growthChart.options.plugins.title.text = `${baby.name}的${metricName}生长曲线`;
+                appState.growthChart.options.scales.y.title.text = metricName;
+                
+                appState.growthChart.update();
+            }
+            
+            // 更新分析文本
+            updateGrowthAnalysis(baby, records, metric);
+        }
+
+        // 更新生长分析
+        function updateGrowthAnalysis(baby, records, metric) {
+            if (records.length === 0) {
+                document.getElementById('analysisText').textContent = '暂无生长数据记录，无法进行分析。';
+                return;
+            }
+            
+            // 获取最新记录
+            const latestRecord = records[records.length - 1];
+            
+            // 计算年龄（月）
+            const birthDate = new Date(baby.birthDate);
+            const latestDate = new Date(latestRecord.date);
+            const ageInMonths = Math.floor((latestDate - birthDate) / (1000 * 60 * 60 * 24 * 30));
+            
+            // 获取对应月龄的WHO标准数据
+            const whoData = whoStandardData[metric][baby.gender];
+            const monthIndex = Math.min(ageInMonths, 12);
+            
+            // 获取最新测量值
+            const latestValue = metric === 'weight' ? latestRecord.weight : (metric === 'height' ? latestRecord.height : latestRecord.headCircumference);
+            
+            // 判断生长状态
+            let status = '';
+            let statusColor = '';
+            
+            if (latestValue < whoData.p3[monthIndex]) {
+                status = '偏低';
+                statusColor = 'text-danger';
+            } else if (latestValue < whoData.p10[monthIndex]) {
+                status = '偏低，但在正常范围内';
+                statusColor = 'text-warning';
+            } else if (latestValue > whoData.p97[monthIndex]) {
+                status = '偏高';
+                statusColor = 'text-danger';
+            } else if (latestValue > whoData.p90[monthIndex]) {
+                status = '偏高，但在正常范围内';
+                statusColor = 'text-warning';
+            } else {
+                status = '正常';
+                statusColor = 'text-secondary';
+            }
+            
+            // 计算生长速率
+            let growthRate = '';
+            if (records.length >= 2) {
+                const previousRecord = records[records.length - 2];
+                const daysBetween = Math.floor((new Date(latestRecord.date) - new Date(previousRecord.date)) / (1000 * 60 * 60 * 24));
+                
+                if (daysBetween > 0) {
+                    const valueDiff = latestValue - (metric === 'weight' ? previousRecord.weight : (metric === 'height' ? previousRecord.height : previousRecord.headCircumference));
+                    const dailyRate = valueDiff / daysBetween;
+                    
+                    if (metric === 'weight') {
+                        growthRate = `日均增长 ${dailyRate.toFixed(3)} kg`;
+                    } else {
+                        growthRate = `日均增长 ${dailyRate.toFixed(2)} cm`;
+                    }
+                }
+            }
+            
+            // 生成分析文本
+            const metricName = metric === 'weight' ? '体重' : (metric === 'height' ? '身高' : '头围');
+            const unit = metric === 'weight' ? 'kg' : 'cm';
+            
+            let analysisText = `
+                <div class="space-y-3">
+                    <p>当前${metricName}：<span class="${statusColor} font-medium">${latestValue} ${unit}</span>（${ageInMonths}月龄）</p>
+                    <p>生长状态：<span class="${statusColor} font-medium">${status}</span></p>
+                    ${growthRate ? `<p>近期生长速率：<span class="font-medium">${growthRate}</span></p>` : ''}
+                    <p class="text-sm text-gray-500 mt-2">
+                        注：WHO标准曲线中，P3-P97范围内为正常生长范围，P50为中位数。
+                    </p>
+                </div>
+            `;
+            
+            document.getElementById('analysisText').innerHTML = analysisText;
+        }
+
+        // 生成报告
+        function generateReport() {
+            const babyId = elements.reportBabySelect.value;
+            const reportType = elements.reportType.value;
+            const timeRange = elements.reportTimeRange.value;
+            
+            if (!babyId) {
+                showModal('错误', '请选择新生儿');
+                return;
+            }
+            
+            // 获取新生儿信息
+            const baby = appState.babies.find(b => b.id === babyId);
+            if (!baby) return;
+            
+            // 获取生长记录
+            let records = appState.growthRecords.filter(record => record.babyId === babyId);
+            
+            // 按日期排序
+            records.sort((a, b) => new Date(a.date) - new Date(b.date));
+            
+            // 根据时间范围筛选
+            if (timeRange !== 'all') {
+                const days = timeRange === '1month' ? 30 : (timeRange === '3months' ? 90 : 180);
+                const cutoffDate = new Date();
+                cutoffDate.setDate(cutoffDate.getDate() - days);
+                records = records.filter(record => new Date(record.date) >= cutoffDate);
+            }
+            
+            // 计算年龄
+            const today = new Date();
+            const birthDate = new Date(baby.birthDate);
+            const ageInDays = Math.floor((today - birthDate) / (1000 * 60 * 60 * 24));
+            const ageInMonths = Math.floor(ageInDays / 30);
+            
+            // 更新报告基本信息
+            document.getElementById('reportDate').textContent = `生成日期：${formatDate(today)}`;
+            document.getElementById('reportBabyName').textContent = baby.name;
+            document.getElementById('reportBabyGenderText').textContent = baby.gender === 'male' ? '男' : '女';
+            document.getElementById('reportBirthDate').textContent = formatDate(baby.birthDate);
+            document.getElementById('reportBabyAgeText').textContent = `${ageInMonths}个月 ${ageInDays % 30}天`;
+            document.getElementById('reportBirthWeight').textContent = `${baby.birthWeight} kg`;
+            document.getElementById('reportBirthHeight').textContent = `${baby.birthHeight} cm`;
+            document.getElementById('reportBirthHeadCircumference').textContent = `${baby.birthHeadCircumference} cm`;
+            
+            // 更新最新生长数据表格
+            const latestDataTable = document.getElementById('reportLatestData');
+            latestDataTable.innerHTML = '';
+            
+            if (records.length === 0) {
+                const row = document.createElement('tr');
+                row.innerHTML = `<td colspan="5" class="py-6 text-center text-gray-500">暂无数据</td>`;
+                latestDataTable.appendChild(row);
+            } else {
+                // 显示最近5条记录
+                const recentRecords = records.slice(-5).reverse();
+                
+                recentRecords.forEach(record => {
+                    const row = document.createElement('tr');
+                    row.className = 'border-b border-dark-400';
+                    row.innerHTML = `
+                        <td class="py-3 px-4">${formatDate(record.date)}</td>
+                        <td class="py-3 px-4">${record.weight}</td>
+                        <td class="py-3 px-4">${record.height}</td>
+                        <td class="py-3 px-4">${record.headCircumference}</td>
+                        <td class="py-3 px-4">${record.measuredBy}</td>
+                    `;
+                    latestDataTable.appendChild(row);
+                });
+            }
+            
+            // 更新报告图表
+            updateReportChart(baby, records);
+            
+            // 更新报告分析
+            updateReportAnalysis(baby, records);
+            
+            // 显示报告预览
+            elements.reportPreview.classList.remove('hidden');
+            
+            // 滚动到报告预览
+            elements.reportPreview.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // 更新报告图表
+        function updateReportChart(baby, records) {
+            // 准备图表数据
+            const labels = [];
+            const weightData = [];
+            const heightData = [];
+            const headCircumferenceData = [];
+            
+            // 添加出生数据
+            labels.push('出生');
+            weightData.push(baby.birthWeight);
+            heightData.push(baby.birthHeight);
+            headCircumferenceData.push(baby.birthHeadCircumference);
+            
+            // 添加生长记录
+            records.forEach(record => {
+                labels.push(formatDate(record.date));
+                weightData.push(record.weight);
+                heightData.push(record.height);
+                headCircumferenceData.push(record.headCircumference);
+            });
+            
+            // 创建或更新图表
+            if (!appState.reportChart) {
+                const ctx = document.getElementById('reportChart').getContext('2d');
+                appState.reportChart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: labels,
+                        datasets: [
+                            {
+                                label: '体重 (kg)',
+                                data: weightData,
+                                borderColor: '#f8f8f8',
+                                backgroundColor: 'rgba(248, 248, 248, 0.1)',
+                                borderWidth: 2,
+                                pointBackgroundColor: '#f8f8f8',
+                                pointRadius: 3,
+                                tension: 0.3,
+                                yAxisID: 'y'
+                            },
+                            {
+                                label: '身高 (cm)',
+                                data: heightData,
+                                borderColor: '#4CAF50',
+                                backgroundColor: 'rgba(76, 175, 80, 0.1)',
+                                borderWidth: 2,
+                                pointBackgroundColor: '#4CAF50',
+                                pointRadius: 3,
+                                tension: 0.3,
+                                yAxisID: 'y1'
+                            },
+                            {
+                                label: '头围 (cm)',
+                                data: headCircumferenceData,
+                                borderColor: '#FF9800',
+                                backgroundColor: 'rgba(255, 152, 0, 0.1)',
+                                borderWidth: 2,
+                                pointBackgroundColor: '#FF9800',
+                                pointRadius: 3,
+                                tension: 0.3,
+                                yAxisID: 'y2'
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: {
+                            mode: 'index',
+                            intersect: false,
+                        },
+                        plugins: {
+                            title: {
+                                display: true,
+                                text: '生长曲线趋势',
+                                color: '#f8f8f8',
+                                font: {
+                                    family: 'Inter, system-ui, sans-serif',
+                                    size: 16,
+                                    weight: 'normal'
+                                }
+                            },
+                            tooltip: {
+                                mode: 'index',
+                                intersect: false,
+                                backgroundColor: '#1a1a1a',
+                                titleColor: '#f8f8f8',
+                                bodyColor: '#f8f8f8',
+                                borderColor: '#333333',
+                                borderWidth: 1
+                            },
+                            legend: {
+                                position: 'top',
+                                labels: {
+                                    color: '#f8f8f8',
+                                    font: {
+                                        family: 'Inter, system-ui, sans-serif',
+                                        size: 12
+                                    },
+                                    usePointStyle: true,
+                                    pointStyle: 'circle'
+                                }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                title: {
+                                    display: true,
+                                    text: '日期',
+                                    color: '#f8f8f8',
+                                    font: {
+                                        family: 'Inter, system-ui, sans-serif',
+                                        size: 12,
+                                        weight: 'normal'
+                                    }
+                                },
+                                grid: {
+                                    color: 'rgba(255, 255, 255, 0.05)'
+                                },
+                                ticks: {
+                                    color: '#f8f8f8'
+                                }
+                            },
+                            y: {
+                                type: 'linear',
+                                display: true,
+                                position: 'left',
+                                title: {
+                                    display: true,
+                                    text: '体重 (kg)',
+                                    color: '#f8f8f8',
+                                    font: {
+                                        family: 'Inter, system-ui, sans-serif',
+                                        size: 12,
+                                        weight: 'normal'
+                                    }
+                                },
+                                grid: {
+                                    color: 'rgba(255, 255, 255, 0.05)'
+                                },
+                                ticks: {
+                                    color: '#f8f8f8'
+                                }
+                            },
+                            y1: {
+                                type: 'linear',
+                                display: true,
+                                position: 'right',
+                                title: {
+                                    display: true,
+                                    text: '身高 (cm)',
+                                    color: '#4CAF50',
+                                    font: {
+                                        family: 'Inter, system-ui, sans-serif',
+                                        size: 12,
+                                        weight: 'normal'
+                                    }
+                                },
+                                grid: {
+                                    drawOnChartArea: false,
+                                },
+                                ticks: {
+                                    color: '#4CAF50'
+                                }
+                            },
+                            y2: {
+                                type: 'linear',
+                                display: false,
+                                position: 'right',
+                            }
+                        }
+                    }
+                });
+            } else {
+                appState.reportChart.data.labels = labels;
+                appState.reportChart.data.datasets[0].data = weightData;
+                appState.reportChart.data.datasets[1].data = heightData;
+                appState.reportChart.data.datasets[2].data = headCircumferenceData;
+                appState.reportChart.update();
+            }
+        }
+
+        // 更新报告分析
+        function updateReportAnalysis(baby, records) {
+            if (records.length === 0) {
+                document.getElementById('reportAnalysisText').textContent = '暂无生长数据记录，无法进行分析。';
+                return;
+            }
+            
+            // 获取最新记录
+            const latestRecord = records[records.length - 1];
+            
+            // 计算年龄（月）
+            const birthDate = new Date(baby.birthDate);
+            const latestDate = new Date(latestRecord.date);
+            const ageInMonths = Math.floor((latestDate - birthDate) / (1000 * 60 * 60 * 24 * 30));
+            
+            // 获取对应月龄的WHO标准数据
+            const weightData = whoStandardData.weight[baby.gender];
+            const heightData = whoStandardData.height[baby.gender];
+            const headCircumferenceData = whoStandardData.headCircumference[baby.gender];
+            const monthIndex = Math.min(ageInMonths, 12);
+            
+            // 判断生长状态
+            const weightStatus = getGrowthStatus(latestRecord.weight, weightData, monthIndex);
+            const heightStatus = getGrowthStatus(latestRecord.height, heightData, monthIndex);
+            const headCircumferenceStatus = getGrowthStatus(latestRecord.headCircumference, headCircumferenceData, monthIndex);
+            
+            // 计算生长速率
+            let weightGrowthRate = '';
+            let heightGrowthRate = '';
+            
+            if (records.length >= 2) {
+                const previousRecord = records[records.length - 2];
+                const daysBetween = Math.floor((new Date(latestRecord.date) - new Date(previousRecord.date)) / (1000 * 60 * 60 * 24));
+                
+                if (daysBetween > 0) {
+                    const weightDiff = latestRecord.weight - previousRecord.weight;
+                    const heightDiff = latestRecord.height - previousRecord.height;
+                    
+                    weightGrowthRate = `体重日均增长 ${(weightDiff / daysBetween).toFixed(3)} kg`;
+                    heightGrowthRate = `身高日均增长 ${(heightDiff / daysBetween).toFixed(2)} cm`;
+                }
+            }
+            
+            // 生成分析文本
+            let analysisText = `
+                <div class="space-y-4">
+                    <p><strong>总体评估：</strong>
+                        ${getOverallStatus(weightStatus, heightStatus, headCircumferenceStatus)}
+                    </p>
+                    <p><strong>体重（${latestRecord.weight} kg）：</strong>
+                        <span class="${weightStatus.color}">${weightStatus.text}</span>
+                        ${weightGrowthRate ? `，${weightGrowthRate}` : ''}
+                    </p>
+                    <p><strong>身高（${latestRecord.height} cm）：</strong>
+                        <span class="${heightStatus.color}">${heightStatus.text}</span>
+                        ${heightGrowthRate ? `，${heightGrowthRate}` : ''}
+                    </p>
+                    <p><strong>头围（${latestRecord.headCircumference} cm）：</strong>
+                        <span class="${headCircumferenceStatus.color}">${headCircumferenceStatus.text}</span>
+                    </p>
+                    <p class="text-sm text-gray-500 mt-3">
+                        注：WHO标准中，P3-P97范围内为正常生长范围，P50为中位数。
+                        本报告仅供参考，具体情况请咨询专业医疗人员。
+                    </p>
+                </div>
+            `;
+            
+            document.getElementById('reportAnalysisText').innerHTML = analysisText;
+        }
+
+        // 获取生长状态
+        function getGrowthStatus(value, whoData, monthIndex) {
+            if (value < whoData.p3[monthIndex]) {
+                return { text: '偏低', color: 'text-danger' };
+            } else if (value < whoData.p10[monthIndex]) {
+                return { text: '偏低，但在正常范围内', color: 'text-warning' };
+            } else if (value > whoData.p97[monthIndex]) {
+                return { text: '偏高', color: 'text-danger' };
+            } else if (value > whoData.p90[monthIndex]) {
+                return { text: '偏高，但在正常范围内', color: 'text-warning' };
+            } else {
+                return { text: '正常', color: 'text-secondary' };
+            }
+        }
+
+        // 获取总体状态
+        function getOverallStatus(weightStatus, heightStatus, headCircumferenceStatus) {
+            if (weightStatus.color === 'text-danger' || heightStatus.color === 'text-danger' || headCircumferenceStatus.color === 'text-danger') {
+                return '<span class="text-danger">存在异常，建议咨询医生。</span>';
+            } else if (weightStatus.color === 'text-warning' || heightStatus.color === 'text-warning' || headCircumferenceStatus.color === 'text-warning') {
+                return '<span class="text-warning">基本正常，但有指标轻微偏离，建议关注。</span>';
+            } else {
+                return '<span class="text-secondary">生长发育正常，继续保持。</span>';
+            }
+        }
+
+        // 显示模态框
+        function showModal(title, content, confirmAction = null) {
+            elements.modalTitle.textContent = title;
+            elements.modalContent.innerHTML = content;
+            
+            if (confirmAction) {
+                elements.modalConfirm.dataset.action = confirmAction.name;
+                window[confirmAction.name] = confirmAction;
+            } else {
+                delete elements.modalConfirm.dataset.action;
+            }
+            
+            elements.modal.classList.remove('hidden');
+        }
+
+        // 隐藏模态框
+        function hideModal() {
+            elements.modal.classList.add('hidden');
+        }
+
+        // 生成唯一ID
+        function generateId() {
+            return Date.now().toString(36) + Math.random().toString(36).substr(2, 5);
+        }
+
+        // 格式化日期
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' });
+        }
+
+        // 初始化鼠标跟随效果
+        function initMouseFollowEffect() {
+            const container = elements.mouseFollowContainer;
+            let lastX = 0, lastY = 0;
+            const minDistance = 100; // 最小触发距离
+            
+            document.addEventListener('mousemove', (e) => {
+                const currentX = e.clientX;
+                const currentY = e.clientY;
+                
+                // 计算与上次位置的距离
+                const distance = Math.sqrt(
+                    Math.pow(currentX - lastX, 2) + Math.pow(currentY - lastY, 2)
+                );
+                
+                // 如果移动距离足够大，创建新元素
+                if (distance > minDistance) {
+                    createFollowElement(currentX, currentY);
+                    lastX = currentX;
+                    lastY = currentY;
+                }
+            });
+            
+            function createFollowElement(x, y) {
+                // 创建一个小圆点
+                const dot = document.createElement('div');
+                dot.className = 'absolute w-2 h-2 rounded-full bg-primary opacity-0 transition-all duration-500';
+                dot.style.top = `${y}px`;
+                dot.style.left = `${x}px`;
+                
+                container.appendChild(dot);
+                
+                // 强制重排后添加动画类
+                setTimeout(() => {
+                    dot.classList.add('opacity-100', 'scale-150');
+                    
+                    // 0.5秒后开始淡出
+                    setTimeout(() => {
+                        dot.classList.remove('opacity-100', 'scale-150');
+                        dot.classList.add('opacity-0', 'scale-50');
+                        
+                        // 动画完成后移除元素
+                        setTimeout(() => {
+                            container.removeChild(dot);
+                        }, 500);
+                    }, 500);
+                }, 10);
+            }
+        }
+
+        // 初始化滚动渐入效果
+        function initScrollReveal() {
+            const revealElements = document.querySelectorAll('.page > div');
+            
+            const revealOnScroll = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        const element = entry.target;
+                        element.classList.add('animate-fade-in');
+                        revealOnScroll.unobserve(element);
+                    }
+                });
+            }, {
+                threshold: 0.1,
+                rootMargin: '0px 0px -50px 0px'
+            });
+            
+            revealElements.forEach(element => {
+                revealOnScroll.observe(element);
+                element.style.opacity = '0';
+            });
+        }
+
+        // 初始化应用
+        document.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
